@@ -38,8 +38,8 @@ publications:
   - topic: /fmu/out/sensor_combined
     type: px4_msgs::msg::SensorCombined
 
-  - topic: /fmu/out/rpm
-    type: px4_msgs::msg::Rpm
+  - topic: /fmu/out/esc_status
+    type: px4_msgs::msg::EscStatus
 
   - topic: /fmu/out/timesync_status
     type: px4_msgs::msg::TimesyncStatus

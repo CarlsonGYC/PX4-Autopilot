@@ -33,10 +33,14 @@
 
 #include "GZMixingInterfaceESC.hpp"
 
+#include <math.h>
+
 bool GZMixingInterfaceESC::init(const std::string &model_name)
 {
 
-	// ESC feedback: /x500/command/motor_speed
+	// ESC status currently follows the motor model input velocity topic. GZ does not
+	// expose the MulticopterMotorModel internal real_motor_velocity as a separate
+	// transport topic in this PX4 tree.
 	std::string motor_speed_topic = "/" + model_name + "/command/motor_speed";
 
 	if (!_node.Subscribe(motor_speed_topic, &GZMixingInterfaceESC::motorSpeedCallback, this)) {
@@ -112,11 +116,15 @@ void GZMixingInterfaceESC::motorSpeedCallback(const gz::msgs::Actuators &actuato
 	esc_status.esc_count = actuators.velocity_size();
 
 	for (int i = 0; i < actuators.velocity_size(); i++) {
+		// GZ MulticopterMotorModel receives the real rotor angular velocity command in rad/s.
+		// Convert it to RPM for esc_status, matching the uORB field semantics.
+		const float esc_rpm = static_cast<float>(actuators.velocity(i) * (60.0 / (2.0 * M_PI)));
+
 		esc_status.esc[i].timestamp = hrt_absolute_time();
-		esc_status.esc[i].esc_rpm = actuators.velocity(i);
+		esc_status.esc[i].esc_rpm = esc_rpm;
 		esc_status.esc_online_flags |= 1 << i;
 
-		if (actuators.velocity(i) > 0) {
+		if (esc_rpm > 0.f) {
 			esc_status.esc_armed_flags |= 1 << i;
 		}
 	}
